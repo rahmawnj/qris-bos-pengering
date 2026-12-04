@@ -55,15 +55,36 @@ class BypassLogController extends Controller
 
         if ($request->filled('daterange')) {
             $dateRange = explode(' - ', $request->input('daterange'));
-            if (count($dateRange) === 2 && !empty($dateRange[0]) && !empty($dateRange[1])) {
+
+            if (count($dateRange) === 2 && trim($dateRange[0]) !== '' && trim($dateRange[1]) !== '') {
                 try {
-                    $startDate = Carbon::createFromFormat('d/m/Y', trim($dateRange[0]))->startOfDay();
-                    $endDate = Carbon::createFromFormat('d/m/Y', trim($dateRange[1]))->endOfDay();
+                    // Halaman transaksi mengirim Y-m-d, sedangkan format lama bypass memakai d/m/Y.
+                    // Terima keduanya agar filter tetap kompatibel dengan tautan/bookmark lama.
+                    $parseDate = static function (string $value): Carbon {
+                        $value = trim($value);
+
+                        foreach (['Y-m-d', 'd/m/Y'] as $format) {
+                            try {
+                                return Carbon::createFromFormat('!' . $format, $value);
+                            } catch (\Throwable $exception) {
+                                // Coba format berikutnya.
+                            }
+                        }
+
+                        throw new \InvalidArgumentException('Format tanggal tidak valid: ' . $value);
+                    };
+
+                    $startDate = $parseDate($dateRange[0])->startOfDay();
+                    $endDate = $parseDate($dateRange[1])->endOfDay();
+
+                    if ($startDate->greaterThan($endDate)) {
+                        [$startDate, $endDate] = [$endDate->copy()->startOfDay(), $startDate->copy()->endOfDay()];
+                    }
+
                     $query->whereBetween('bypass_records.created_at', [$startDate, $endDate]);
-                } catch (\Exception $e) {
-                    Log::error('Date Range Filter Error: ' . $e->getMessage(), [
+                } catch (\Throwable $e) {
+                    Log::warning('Date Range Filter Error (Bypass Logs): ' . $e->getMessage(), [
                         'daterange_input' => $request->input('daterange'),
-                        'exception' => $e
                     ]);
                 }
             }
