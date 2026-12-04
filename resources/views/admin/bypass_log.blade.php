@@ -259,14 +259,23 @@
 @endsection
 
 @push('scripts')
-    {{-- Moment.js is usually already in vendor.min.js or app.min.js in Color Admin --}}
-    {{-- Date Range Picker JS --}}
-    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
+    {{-- Load Moment explicitly before Date Range Picker so initialization does not depend on vendor bundle contents. --}}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.30.1/moment.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
 
     <script>
         $(function() {
-            // Initialize daterangepicker
-            $('#filter-daterange').daterangepicker({
+            var $dateRange = $('#filter-daterange');
+
+            if (!$dateRange.length) return;
+
+            if (typeof window.moment !== 'function' || typeof $.fn.daterangepicker !== 'function') {
+                console.error('Date Range Picker gagal dimuat. Periksa Moment.js dan daterangepicker pada tab Network.');
+                return;
+            }
+
+            // Format YYYY-MM-DD disamakan dengan filter tanggal di halaman transaksi partner.
+            $dateRange.daterangepicker({
                 timePicker: false,
                 showDropdowns: true,
                 autoUpdateInput: false, // Prevents auto-updating the input field until "Apply"
