@@ -5,20 +5,24 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Symfony\Component\HttpFoundation\Response;
 
 class AdminAccess
 {
     public function handle(Request $request, Closure $next)
     {
         if (Auth::guard('admin_config')->check()) {
-        return $next($request);
-    }
+            // Jadikan akun konfigurasi sebagai user aktif selama request ini.
+            Auth::shouldUse('admin_config');
 
-    if (Auth::check() && Auth::user()->role === 'admin') {
-        return $next($request);
-    }
-        // Jika dua-duanya gagal, tendang ke login
+            return $next($request);
+        }
+
+        if (Auth::guard('web')->check() && Auth::guard('web')->user()->role === 'admin') {
+            Auth::shouldUse('web');
+
+            return $next($request);
+        }
+
         return redirect()->route('login')->with('error', 'Anda tidak memiliki akses.');
     }
 }

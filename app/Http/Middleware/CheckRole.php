@@ -13,31 +13,41 @@ class CheckRole
     {
         $userRole = null;
 
-        // Cek session hardcoded admin lebih dulu.
+        // Kompatibilitas dengan sesi hardcoded admin versi sebelumnya.
         if (session('is_hardcoded_admin') && session()->has('admin_data.role')) {
             $userRole = session('admin_data.role');
         }
 
-        // Jika bukan hardcoded admin, cek guard web.
+        // Super Admin konfigurasi menggunakan guard terpisah dari tabel users.
+        if (!$userRole && Auth::guard('admin_config')->check()) {
+            Auth::shouldUse('admin_config');
+            $userRole = Auth::guard('admin_config')->user()->role;
+        }
+
         if (!$userRole && Auth::guard('web')->check()) {
+            Auth::shouldUse('web');
             $userRole = Auth::guard('web')->user()->role;
         }
 
-        // Fallback jika guard outlet tersedia dan login aktif.
         if (
             !$userRole &&
             array_key_exists('outlet', config('auth.guards', [])) &&
             Auth::guard('outlet')->check()
         ) {
+            Auth::shouldUse('outlet');
             $userRole = 'outlet';
         }
 
-        // Izinkan jika role cocok
-        if ($userRole && in_array($userRole, $roles)) {
+        // Super Admin memiliki hak akses pada route yang mensyaratkan role admin.
+        $roleMatches = $userRole && (
+            in_array($userRole, $roles, true) ||
+            ($userRole === 'super_admin' && in_array('admin', $roles, true))
+        );
+
+        if ($roleMatches) {
             return $next($request);
         }
 
-        // Jika tidak login sama sekali
         if (!$userRole) {
             return redirect()->route('login');
         }

@@ -17,10 +17,13 @@ class RedirectIfAuthenticated
      */
     public function handle(Request $request, Closure $next, string ...$guards): Response
     {
-        $guards = empty($guards) ? [null] : $guards;
+        // Login page harus mengenali sesi akun database maupun Super Admin konfigurasi.
+        $guards = empty($guards) ? ['web', 'admin_config'] : $guards;
 
         foreach ($guards as $guard) {
             if (Auth::guard($guard)->check()) {
+                Auth::shouldUse($guard);
+
                 return redirect(RouteServiceProvider::HOME);
             }
         }
