@@ -65,6 +65,7 @@ class ConfigUserProvider implements UserProvider
             'email' => $this->config['email'],
             'password' => $this->config['password'],
             'role' => 'super_admin', // Tetapkan role kustom
+            'remember_token' => null,
         ]);
     }
 }
