@@ -62,6 +62,7 @@ Route::get('/home/transaction/{order_id}', [LandingController::class, 'transacti
 Route::get('/api-docs', [ApiDocsController::class, 'index'])->name('api-docs.index');
 Route::get('/api-flows', [ApiDocsController::class, 'flows'])->name('api-docs.flows');
 Route::post('/api-docs/auth', [ApiDocsController::class, 'auth'])->name('api-docs.auth');
+Route::post('/api-docs/test-snap-transaction', [ApiDocsController::class, 'testSnapTransaction'])->name('api-docs.test-snap-transaction');
 Route::post('/api-docs/test-virtual-account', [ApiDocsController::class, 'testVirtualAccount'])->name('api-docs.test-virtual-account');
 Route::post('/api-docs/test-virtual-account-callback', [ApiDocsController::class, 'testVirtualAccountCallback'])->name('api-docs.test-virtual-account-callback');
 Route::get('/api-docs/virtual-account-billing-payments', [ApiDocsController::class, 'virtualAccountBillingPayments'])->name('api-docs.virtual-account-billing-payments');
