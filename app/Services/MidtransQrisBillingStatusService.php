@@ -11,7 +11,7 @@ use Throwable;
 class MidtransQrisBillingStatusService
 {
     /**
-     * Check one VA transaction against Midtrans Sandbox and safely synchronize its local status.
+     * Check one VA transaction against Midtrans Production and safely synchronize its local status.
      *
      * @return array{ok: bool, message: string, status?: string}
      */
@@ -27,20 +27,20 @@ class MidtransQrisBillingStatusService
             return ['ok' => true, 'message' => 'Status lokal sudah final: ' . $payment->status, 'status' => $payment->status];
         }
 
-        $serverKey = (string) config('services.midtrans.sandbox_server_key');
+        $serverKey = (string) config('services.midtrans.va_server_key');
         if ($serverKey === '') {
-            Log::error('QRIS billing status sync skipped: MIDTRANS_SANDBOX_SERVER_KEY is missing.', [
+            Log::error('QRIS billing status sync skipped: MIDTRANS_VA_SERVER_KEY is missing.', [
                 'payment_id' => $payment->id,
                 'order_id' => $payment->gateway_order_id,
             ]);
-            return ['ok' => false, 'message' => 'MIDTRANS_SANDBOX_SERVER_KEY belum dikonfigurasi.'];
+            return ['ok' => false, 'message' => 'MIDTRANS_VA_SERVER_KEY belum dikonfigurasi.'];
         }
 
         try {
             $response = Http::withBasicAuth($serverKey, '')
                 ->acceptJson()
                 ->timeout(15)
-                ->get('https://api.sandbox.midtrans.com/v2/' . rawurlencode($payment->gateway_order_id) . '/status');
+                ->get('https://api.midtrans.com/v2/' . rawurlencode($payment->gateway_order_id) . '/status');
 
             if (!$response->successful()) {
                 Log::warning('QRIS billing Midtrans status request failed.', [
