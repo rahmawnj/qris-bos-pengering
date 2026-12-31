@@ -401,13 +401,13 @@ class QrisBillingController extends Controller
                 'error' => $e->getMessage(),
             ]);
             $userMessage = str_contains($e->getMessage(), 'Payment channel is not activated')
-                ? 'Kanal Virtual Account bank ini belum aktif di akun Midtrans untuk environment yang digunakan. Aktifkan kanal pembayaran di dashboard Midtrans atau pilih bank yang sudah aktif.'
-                : 'Virtual Account gagal dibuat. Periksa log aplikasi untuk detailnya atau pilih bank lain.';
+                ? 'Kanal pembayaran ini belum aktif di akun Midtrans. Aktifkan kanal tersebut di dashboard Midtrans atau pilih metode lain.'
+                : 'Pembayaran gagal dibuat. Periksa log aplikasi untuk detailnya atau pilih metode lain.';
             return back()->with('error', $userMessage);
         }
 
         return redirect()->route('partner.qris-billing.show', $outlet)
-            ->with('success', 'Virtual Account berhasil dibuat. Bayar sebelum masa berlaku berakhir.');
+            ->with('success', 'Instruksi pembayaran berhasil dibuat. Selesaikan sebelum masa berlaku berakhir.');
     }
 
     private function expireTimedOutVirtualAccounts(Outlet $outlet): void
