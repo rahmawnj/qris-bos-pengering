@@ -328,7 +328,7 @@ class QrisBillingController extends Controller
 
             // Simpan respons mentah Midtrans ke storage/logs/laravel.log untuk diagnosis.
             // Jangan pernah mencatat Server Key atau header Authorization.
-            \\Illuminate\\Support\\Facades\\Log::info('QRIS billing Midtrans VA response.', [
+            \Illuminate\Support\Facades\Log::info('QRIS billing Midtrans VA response.', [
                 'environment' => 'production',
                 'outlet_id' => $outlet->id,
                 'payment_id' => $payment->id,
