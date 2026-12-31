@@ -339,7 +339,7 @@ class QrisBillingController extends Controller
             ]);
 
             if (!$response->successful()) {
-                throw new \\RuntimeException('Gateway menolak permintaan Virtual Account: ' . ($response->json('status_message') ?? $response->body()));
+                throw new \RuntimeException('Gateway menolak permintaan Virtual Account: ' . ($response->json('status_message') ?? $response->body()));
             }
 
             // Midtrans dapat mengirim HTTP 200 meskipun transaksi ditolak.
