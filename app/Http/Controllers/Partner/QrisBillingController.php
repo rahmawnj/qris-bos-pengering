@@ -246,7 +246,7 @@ class QrisBillingController extends Controller
         }
 
         $validated = $request->validate([
-            'va_bank' => ['required', 'in:bca,bni,bri,permata,cimb'],
+            'va_bank' => ['required', 'in:cimb,bni,bri,gopay,mandiri,permata'],
         ]);
         // QRIS billing Virtual Account menggunakan kredensial Production khusus VA.
         $serverKey = (string) config('services.midtrans.va_server_key');
@@ -260,7 +260,7 @@ class QrisBillingController extends Controller
         $summary = $outlet->qrisBillingUnpaidSummary();
         if (($summary['pending_count'] ?? 0) > 0) {
             $pending = $outlet->latestQrisBillingPayment('pending');
-            if ($pending && $pending->payment_method === 'virtual_account' && $pending->va_number) {
+            if ($pending && $pending->payment_method === 'virtual_account' && $pending->gateway_order_id) {
                 return redirect()->route('partner.qris-billing.show', $outlet)
                     ->with('success', 'Virtual Account yang masih aktif sudah tersedia.');
             }
@@ -293,22 +293,33 @@ class QrisBillingController extends Controller
             // Alur Virtual Account billing selalu menggunakan Midtrans Production.
             $environment = 'production';
             $baseUrl = 'https://api.midtrans.com';
+            $channel = $validated['va_bank'];
             $payload = [
-                'payment_type' => 'bank_transfer',
                 'transaction_details' => [
                     'order_id' => $orderId,
                     'gross_amount' => (int) $payment->amount,
                 ],
-                'bank_transfer' => ['bank' => $validated['va_bank']],
                 'customer_details' => [
                     'first_name' => mb_substr((string) $outlet->outlet_name, 0, 50),
                 ],
-                // Masa berlaku Virtual Account: 24 jam sejak VA dibuat.
                 'custom_expiry' => [
                     'expiry_duration' => 24,
                     'unit' => 'hour',
                 ],
             ];
+
+            if ($channel === 'gopay') {
+                $payload['payment_type'] = 'gopay';
+            } elseif ($channel === 'mandiri') {
+                $payload['payment_type'] = 'echannel';
+                $payload['echannel'] = [
+                    'bill_info1' => 'Payment',
+                    'bill_info2' => 'QRIS Billing',
+                ];
+            } else {
+                $payload['payment_type'] = 'bank_transfer';
+                $payload['bank_transfer'] = ['bank' => $channel];
+            }
             \Illuminate\Support\Facades\Log::info('QRIS billing Midtrans VA request.', [
                 'environment' => $environment,
                 'url' => $baseUrl . '/v2/charge',
@@ -353,29 +364,30 @@ class QrisBillingController extends Controller
                 );
             }
 
-            // Format respons VA dapat berbeda antarbank.
             $vaNumber = data_get($result, 'va_numbers.0.va_number')
                 ?? data_get($result, 'permata_va_number')
                 ?? data_get($result, 'va_number')
                 ?? data_get($result, 'bill_key');
-            $bankName = data_get($result, 'va_numbers.0.bank')
-                ?? data_get($result, 'bank')
-                ?? $validated['va_bank'];
 
-            if (!$vaNumber) {
-                throw new \RuntimeException(
-                    'Gateway tidak mengembalikan nomor Virtual Account. HTTP '
-                    . $response->status()
-                    . '; response keys: '
-                    . implode(', ', array_keys(is_array($result) ? $result : []))
-                    . '; status_message: '
-                    . (data_get($result, 'status_message') ?? 'tidak tersedia')
-                );
+            if ($channel === 'gopay') {
+                $hasQr = collect(data_get($result, 'actions', []))->contains(fn ($action) => ($action['name'] ?? '') === 'generate-qr-code' && !empty($action['url']));
+                if (!$hasQr) {
+                    throw new \RuntimeException('Midtrans tidak mengembalikan QR GoPay yang dapat digunakan.');
+                }
+            } elseif (!$vaNumber) {
+                throw new \RuntimeException('Gateway tidak mengembalikan nomor pembayaran. HTTP '
+                    . $response->status() . '; status_message: '
+                    . (data_get($result, 'status_message') ?? 'tidak tersedia'));
             }
+
+            $bankName = $channel === 'mandiri'
+                ? 'mandiri'
+                : (data_get($result, 'va_numbers.0.bank') ?? data_get($result, 'bank') ?? $channel);
 
             $payment->update([
                 'va_bank' => $bankName,
-                'va_number' => (string) $vaNumber,
+                'va_number' => $vaNumber ? (string) $vaNumber : null,
+                'gateway_response' => $result,
                 'gateway_transaction_id' => data_get($result, 'transaction_id'),
                 'expires_at' => data_get($result, 'expiry_time')
                     ? \Carbon\Carbon::parse(data_get($result, 'expiry_time'))
