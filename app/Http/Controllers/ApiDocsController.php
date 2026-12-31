@@ -63,9 +63,6 @@ class ApiDocsController extends Controller
     }
 
     /**
-     * Clear the API documentation session (lock the screen).
-     */
-    /**
      * Create a Midtrans Snap Sandbox transaction for the API documentation playground.
      */
     public function testSnapTransaction(Request $request)
@@ -85,7 +82,7 @@ class ApiDocsController extends Controller
         }
 
         $url = 'https://app.sandbox.midtrans.com/snap/v1/transactions';
-        $orderId = 'APIDOCS-SNAP-' . now()->format('ymdHis') . '-' . \\Illuminate\\Support\\Str::upper(\\Illuminate\\Support\\Str::random(6));
+        $orderId = 'APIDOCS-SNAP-' . now()->format('ymdHis') . '-' . \Illuminate\Support\Str::upper(\Illuminate\Support\Str::random(6));
         $payload = [
             'transaction_details' => [
                 'order_id' => $orderId,
@@ -103,7 +100,7 @@ class ApiDocsController extends Controller
             ]],
         ];
 
-        $response = \\Illuminate\\Support\\Facades\\Http::withBasicAuth($serverKey, '')
+        $response = \Illuminate\Support\Facades\\Http::withBasicAuth($serverKey, '')
             ->acceptJson()
             ->asJson()
             ->timeout(20)
