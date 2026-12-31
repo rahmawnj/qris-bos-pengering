@@ -140,7 +140,7 @@ class ApiDocsController extends Controller
     }
 
     /**
-     * Prepare a signed Midtrans Sandbox notification for the API playground.
+     * Prepare a signed Midtrans Production VA notification for the API playground.
      * The browser sends the returned payload to the real callback route.
      */
     public function testVirtualAccountCallback(Request $request)
@@ -158,11 +158,11 @@ class ApiDocsController extends Controller
             'fraud_status' => 'nullable|in:accept,challenge',
         ]);
 
-        $serverKey = (string) config('services.midtrans.sandbox_server_key');
+        $serverKey = (string) config('services.midtrans.va_server_key');
         if ($serverKey === '') {
             return response()->json([
                 'ok' => false,
-                'message' => 'MIDTRANS_SANDBOX_SERVER_KEY belum dikonfigurasi.',
+                'message' => 'MIDTRANS_VA_SERVER_KEY belum dikonfigurasi.',
             ], 422);
         }
 
@@ -209,7 +209,7 @@ class ApiDocsController extends Controller
             'transaction_id' => !empty($data['transaction_id'])
                 ? $data['transaction_id']
                 : ('PLAYGROUND-' . now()->format('YmdHis')),
-            'status_message' => 'Midtrans Sandbox notification simulated from API playground',
+            'status_message' => 'Midtrans VA notification simulated from API playground',
             'status_code' => $statusCode,
             'signature_key' => hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey),
             'payment_type' => 'bank_transfer',
@@ -232,7 +232,7 @@ class ApiDocsController extends Controller
 
         return response()->json([
             'ok' => true,
-            'environment' => 'sandbox',
+            'environment' => 'production',
             'selected_payment' => $selectedPayment ? [
                 'id' => $selectedPayment->id,
                 'outlet_id' => $selectedPayment->outlet_id,
@@ -246,7 +246,7 @@ class ApiDocsController extends Controller
             'request' => [
                 'method' => 'POST',
                 'url' => $callbackUrl,
-                'authentication' => 'Signature Sandbox dibuat di backend; Server Key tidak dikirim ke browser.',
+                'authentication' => 'Signature Production VA dibuat di backend; Server Key tidak dikirim ke browser.',
                 'body' => $payload,
             ],
             'payload' => $payload,
