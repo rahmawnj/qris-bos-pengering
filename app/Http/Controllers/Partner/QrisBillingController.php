@@ -358,7 +358,7 @@ class QrisBillingController extends Controller
                 ?? data_get($result, 'bill_key');
 
             if (!$vaNumber) {
-                throw new \\RuntimeException(
+                throw new \RuntimeException(
                     'Gateway tidak mengembalikan nomor Virtual Account. HTTP '
                     . $response->status()
                     . '; response keys: '
@@ -377,7 +377,7 @@ class QrisBillingController extends Controller
                 'va_number' => (string) $vaNumber,
                 'gateway_transaction_id' => data_get($result, 'transaction_id'),
                 'expires_at' => data_get($result, 'expiry_time')
-                    ? \\Carbon\\Carbon::parse(data_get($result, 'expiry_time'))
+                    ? \Carbon\Carbon::parse(data_get($result, 'expiry_time'))
                     : now()->addHours(24),
             ]);
         } catch (\Throwable $e) {
