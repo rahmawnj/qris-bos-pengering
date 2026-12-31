@@ -21,7 +21,6 @@ class QrisBillingPayment extends Model
         'va_number',
         'expires_at',
         'gateway_transaction_id',
-        'gateway_response',
     ];
 
     protected $casts = [
@@ -29,7 +28,6 @@ class QrisBillingPayment extends Model
         'period_end' => 'date',
         'paid_at' => 'datetime',
         'expires_at' => 'datetime',
-        'gateway_response' => 'array',
     ];
 
     public function outlet()
