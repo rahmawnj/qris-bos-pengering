@@ -65,6 +65,65 @@ class ApiDocsController extends Controller
     /**
      * Clear the API documentation session (lock the screen).
      */
+    /**
+     * Create a Midtrans Snap Sandbox transaction for the API documentation playground.
+     */
+    public function testSnapTransaction(Request $request)
+    {
+        abort_unless(session('api_docs_authenticated'), 403);
+
+        $data = $request->validate([
+            'amount' => 'required|integer|min:1000|max:1000000',
+        ]);
+
+        $serverKey = (string) config('services.midtrans.sandbox_server_key');
+        if ($serverKey === '') {
+            return response()->json([
+                'ok' => false,
+                'message' => 'MIDTRANS_SANDBOX_SERVER_KEY belum dikonfigurasi.',
+            ], 422);
+        }
+
+        $url = 'https://app.sandbox.midtrans.com/snap/v1/transactions';
+        $orderId = 'APIDOCS-SNAP-' . now()->format('ymdHis') . '-' . \\Illuminate\\Support\\Str::upper(\\Illuminate\\Support\\Str::random(6));
+        $payload = [
+            'transaction_details' => [
+                'order_id' => $orderId,
+                'gross_amount' => (int) $data['amount'],
+            ],
+            'customer_details' => [
+                'first_name' => 'API Docs Test',
+                'email' => 'api-docs-test@example.com',
+            ],
+            'item_details' => [[
+                'id' => 'SNAP-TEST',
+                'price' => (int) $data['amount'],
+                'quantity' => 1,
+                'name' => 'Sandbox Snap Checkout Test',
+            ]],
+        ];
+
+        $response = \\Illuminate\\Support\\Facades\\Http::withBasicAuth($serverKey, '')
+            ->acceptJson()
+            ->asJson()
+            ->timeout(20)
+            ->post($url, $payload);
+        $raw = $response->json();
+
+        return response()->json([
+            'ok' => $response->successful() && !empty(data_get($raw, 'token')) && !empty(data_get($raw, 'redirect_url')),
+            'environment' => 'sandbox',
+            'request' => [
+                'method' => 'POST',
+                'url' => $url,
+                'authentication' => 'Basic Auth; Server Key tetap di backend',
+                'body' => $payload,
+            ],
+            'gateway' => ['http_status' => $response->status()],
+            'raw' => $raw ?? $response->body(),
+        ], $response->successful() ? 200 : ($response->status() >= 400 ? $response->status() : 422));
+    }
+
     public function testVirtualAccount(Request $request)
     {
         abort_unless(session('api_docs_authenticated'), 403);
