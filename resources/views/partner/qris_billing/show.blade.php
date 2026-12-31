@@ -10,7 +10,7 @@
 <div class="mb-4"><div class="text-muted small mb-1">Total yang harus dibayar</div><div class="display-6 fw-bold text-primary">Rp {{ number_format($outlet->billing_amount,0,',','.') }}</div>@if($outlet->billing_due_date)<div class="text-muted small mt-1">Aktif sampai: <span id="qris-billing-due-date" class="fw-bold">{{ $outlet->billing_due_date->format('d/m/Y') }}</span></div>@endif</div>
 @if($outlet->billing_status==='prepay')<div class="alert alert-warning"><i class="fa fa-clock me-1"></i> Pembayaran sudah dibuka lebih awal. Jika dibayar sekarang, masa aktif tetap dihitung dari tanggal aktif sampai saat ini, bukan dari tanggal pembayaran.</div>@endif
 @if(!empty($outlet->billing_unpaid_periods))<div class="mb-4"><div class="text-muted small fw-bold text-uppercase mb-2">Rincian Bulan</div><div class="border rounded overflow-hidden">@foreach($outlet->billing_unpaid_periods as $item)<div class="d-flex justify-content-between px-3 py-2 {{ !$loop->last?'border-bottom':'' }}"><div class="fw-bold">{{ \Carbon\Carbon::createFromFormat('Y-m',$item['period'])->translatedFormat('F Y') }}</div><div class="fw-bold">Rp {{ number_format($item['amount'],0,',','.') }}</div></div>@endforeach</div></div>@endif
-<div id="qris-va-general-instructions" class="alert alert-info border-0 shadow-none mb-0"><h6 class="alert-heading fw-bold mb-2"><i class="fa fa-info-circle me-1"></i> Pembayaran Virtual Account</h6><p class="small mb-0">Pilih bank pada panel pembayaran. Nomor Virtual Account akan dibuat otomatis sesuai tagihan. Bayar menggunakan nomor VA tersebut sebelum batas waktu berakhir; status akan diperbarui setelah Midtrans mengonfirmasi pembayaran.</p></div>
+<div id="qris-va-general-instructions" class="alert alert-info border-0 shadow-none mb-0"><h6 class="alert-heading fw-bold mb-2"><i class="fa fa-info-circle me-1"></i> Pembayaran Otomatis</h6><p class="small mb-0">Pilih metode pembayaran yang tersedia. Instruksi pembayaran akan dibuat otomatis sesuai metode pilihan. Selesaikan sebelum batas waktu berakhir; status akan diperbarui setelah Midtrans mengonfirmasi pembayaran.</p></div>
 </div></div></div>
 <div class="col-md-7"><div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body p-4">
 @if($outlet->billing_status==='paid')<div class="text-center py-5"><div class="text-success mb-3"><i class="fa fa-check-circle fa-5x"></i></div><h3>QRIS Aktif</h3><p class="text-muted">Terima kasih. Perpanjangan QRIS telah dikonfirmasi oleh administrator.</p>@if($outlet->billing_payment?->paid_at)<div class="badge bg-light text-dark p-2 border">Diaktifkan pada: {{ $outlet->billing_payment->paid_at->format('d/m/Y H:i') }}</div>@endif</div>
@@ -18,7 +18,7 @@
     @if($outlet->billing_payment?->payment_method === 'virtual_account')
         <div id="qris-va-pending-view" class="text-center py-4">
             <div class="text-primary mb-3"><i class="fa fa-university fa-4x"></i></div>
-            <h3>Virtual Account Menunggu Pembayaran</h3>
+            <h3>{{ ($outlet->billing_payment->va_bank ?? '') === 'gopay' ? 'GoPay Menunggu Pembayaran' : (($outlet->billing_payment->va_bank ?? '') === 'mandiri' ? 'Mandiri Menunggu Pembayaran' : 'Virtual Account Menunggu Pembayaran') }}</h3>
             <p class="text-muted">Selesaikan pembayaran melalui metode yang dipilih sebelum batas waktu berakhir.</p>
             <div id="qris-va-payment-panel" class="border rounded-3 p-4 text-start mt-3">
                 @php
@@ -95,7 +95,7 @@
                             if (pendingView) {
                                 pendingView.innerHTML = '<div class="text-success mb-3"><i class="fa fa-check-circle fa-5x"></i></div>'
                                     + '<h3>Pembayaran Berhasil!</h3>'
-                                    + '<p class="text-muted">Pembayaran VA sudah dikonfirmasi. Masa aktif outlet berhasil diperbarui.</p>'
+                                    + '<p class="text-muted">Pembayaran otomatis sudah dikonfirmasi. Masa aktif outlet berhasil diperbarui.</p>'
                                     + (data.paid_at
                                         ? '<div class="badge bg-light text-dark p-2 border">Dikonfirmasi pada: '
                                             + new Date(data.paid_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
@@ -156,7 +156,7 @@
                     })();
                     </script>
                 @endif
-                <form action="{{ route('partner.qris-billing.payment.cancel', $outlet->billing_payment) }}" method="POST" class="mt-4 d-flex justify-content-end" onsubmit="return confirm('Batalkan Virtual Account ini? Setelah dibatalkan, Anda dapat memilih metode atau gateway pembayaran lain.');">
+                <form action="{{ route('partner.qris-billing.payment.cancel', $outlet->billing_payment) }}" method="POST" class="mt-4 d-flex justify-content-end" onsubmit="return confirm('Batalkan pembayaran ini? Setelah dibatalkan, Anda dapat memilih metode pembayaran lain.');">
                     @csrf
                     <button type="submit" class="btn btn-outline-danger btn-sm" style="border-radius:6px;"><i class="fa fa-times-circle me-1"></i> Batalkan Pembayaran</button>
                 </form>
