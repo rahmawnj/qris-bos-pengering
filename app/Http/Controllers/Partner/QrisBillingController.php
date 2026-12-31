@@ -249,7 +249,7 @@ class QrisBillingController extends Controller
             'va_bank' => ['required', 'in:bca,bni,bri,permata,cimb'],
         ]);
         // QRIS billing Virtual Account menggunakan kredensial Production khusus VA.
-        $serverKey = (string) config('services.midtrans.sandbox_server_key');
+        $serverKey = (string) config('services.midtrans.va_server_key');
         if ($serverKey === '') {
             return back()->with('error', 'Konfigurasi MIDTRANS_VA_SERVER_KEY belum tersedia.');
         }
