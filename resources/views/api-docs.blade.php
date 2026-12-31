@@ -35,6 +35,9 @@
                 billingPayments: [],
                 billingPaymentsLoading: false,
                 selectedBillingPaymentId: '',
+                snapAmount: 10000,
+                snapLoading: false,
+                snapResult: null,
 	                init() {
                     const requestedTab = new URLSearchParams(window.location.search).get('tab');
 
@@ -363,6 +366,36 @@
                         tester.loading = false;
                     }
                 },
+                async createSnapTransaction() {
+                    this.snapLoading = true;
+                    this.snapResult = null;
+
+                    try {
+                        const response = await fetch(this.apiUrl('/api-docs/test-snap-transaction'), {
+                            method: 'POST',
+                            headers: {
+                                Accept: 'application/json',
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                            },
+                            body: JSON.stringify({ amount: Number(this.snapAmount) }),
+                        });
+                        const payload = await response.json();
+                        this.snapResult = {
+                            ok: response.ok && payload.ok === true,
+                            status: response.status,
+                            body: payload,
+                        };
+                    } catch (error) {
+                        this.snapResult = {
+                            ok: false,
+                            status: 'ERROR',
+                            body: { message: error.message },
+                        };
+                    } finally {
+                        this.snapLoading = false;
+                    }
+                },
                 prettyResult(result) {
                     if (!result) {
                         return '';
@@ -531,6 +564,15 @@
                                 <span class="flex items-center gap-2.5 truncate">
                                     <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-100 text-purple-700">POST</span>
                                     payment-status-update
+                                </span>
+                            </button>
+
+                            <button @click="activeTab = 'snap-checkout-test'; sidebarOpen = false"
+                                    :class="activeTab === 'snap-checkout-test' ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'"
+                                    class="w-full text-left px-3 py-2 rounded-lg text-sm flex items-center justify-between transition-all">
+                                <span class="flex items-center gap-2.5 truncate">
+                                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">POST</span>
+                                    Midtrans Snap Checkout
                                 </span>
                             </button>
 
@@ -1144,6 +1186,87 @@
                             </div>
                         </div>
                     </div>
+                </div>
+
+                <!-- TAB: MIDTRANS SNAP CHECKOUT PLAYGROUND -->
+                <div x-show="activeTab === 'snap-checkout-test'" class="space-y-8 animate-fadeIn">
+                    <div class="border-b border-slate-200 pb-6">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-extrabold bg-indigo-50 text-indigo-700 mb-3">POST · SANDBOX ONLY</span>
+                        <h2 class="text-3xl font-extrabold text-slate-900">Midtrans Snap Checkout</h2>
+                        <p class="text-slate-600 mt-2 font-medium">Buat transaksi Snap Sandbox dan buka halaman checkout Midtrans yang akan dilihat pelanggan. Playground ini terpisah dari VA Production.</p>
+                    </div>
+
+                    <div class="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950 space-y-2">
+                        <p class="font-extrabold">Catatan pengujian</p>
+                        <ul class="list-disc list-inside space-y-1">
+                            <li>Transaksi dibuat di Midtrans Sandbox menggunakan MIDTRANS_SANDBOX_SERVER_KEY.</li>
+                            <li>Metode pembayaran yang muncul mengikuti channel yang tersedia pada akun Sandbox.</li>
+                            <li>Server Key hanya digunakan di backend dan tidak dikirim ke browser.</li>
+                            <li>Pengujian ini tidak mengubah alur VA Production yang sedang digunakan aplikasi.</li>
+                        </ul>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+                            <div>
+                                <p class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Checkout Configuration</p>
+                                <h3 class="mt-1 text-xl font-extrabold text-slate-900">Buat transaksi uji</h3>
+                                <p class="mt-1 text-sm text-slate-500">Nominal transaksi Sandbox untuk melihat tampilan Snap.</p>
+                            </div>
+                            <label class="block">
+                                <span class="mb-2 block text-sm font-bold text-slate-700">Nominal pembayaran (IDR)</span>
+                                <input type="number" min="1000" max="1000000" step="1000" x-model.number="snapAmount"
+                                       class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-lg font-bold text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                            </label>
+                            <button type="button" @click="createSnapTransaction()" :disabled="snapLoading || snapAmount < 1000 || snapAmount > 1000000"
+                                    class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">
+                                <span x-text="snapLoading ? 'Membuat transaksi...' : 'Buat Snap Checkout'"></span>
+                            </button>
+                            <p class="text-xs text-slate-500">Setiap percobaan membuat order ID baru. Nominal harus antara Rp1.000 sampai Rp1.000.000.</p>
+                        </div>
+
+                        <div class="rounded-2xl border border-slate-200 bg-slate-950 p-6 text-slate-100 space-y-4">
+                            <div>
+                                <p class="text-xs font-extrabold uppercase tracking-wider text-indigo-300">Customer Preview</p>
+                                <h3 class="mt-1 text-xl font-extrabold">Midtrans Payment</h3>
+                                <p class="mt-1 text-sm text-slate-400">Hosted checkout page</p>
+                            </div>
+                            <div class="rounded-xl border border-slate-700 bg-slate-900 p-4">
+                                <p class="text-xs text-slate-400">Total pembayaran</p>
+                                <p class="mt-1 text-3xl font-extrabold" x-text="'Rp' + Number(snapAmount || 0).toLocaleString('id-ID')"></p>
+                                <div class="mt-4 border-t border-slate-700 pt-3 text-sm text-slate-300 flex items-center justify-between">
+                                    <span>Sandbox order</span>
+                                    <span class="font-mono text-xs text-indigo-300">APIDOCS-SNAP</span>
+                                </div>
+                            </div>
+                            <p class="text-xs leading-relaxed text-slate-400">Tampilan checkout pembayaran sesungguhnya dibuka dari URL yang dikembalikan Midtrans setelah transaksi berhasil dibuat.</p>
+                        </div>
+                    </div>
+
+                    <template x-if="snapResult">
+                        <div class="overflow-hidden rounded-xl border border-slate-200">
+                            <div class="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3">
+                                <span class="text-sm font-extrabold" :class="snapResult.ok ? 'text-emerald-700' : 'text-rose-700'"
+                                      x-text="(snapResult.ok ? 'Snap token berhasil dibuat' : 'Gagal membuat Snap token') + ' · HTTP ' + snapResult.status"></span>
+                            </div>
+                            <div class="space-y-4 p-5">
+                                <template x-if="snapResult.ok && snapResult.body.raw && snapResult.body.raw.redirect_url">
+                                    <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                                        <p class="text-sm font-extrabold text-emerald-900">Checkout siap dibuka</p>
+                                        <p class="mt-1 text-xs text-emerald-800">Klik tombol berikut untuk melihat halaman pembayaran Midtrans Snap Sandbox.</p>
+                                        <a :href="snapResult.body.raw.redirect_url" target="_blank" rel="noopener"
+                                           class="mt-3 inline-flex items-center justify-center rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800">
+                                            Buka Halaman Checkout Snap
+                                        </a>
+                                    </div>
+                                </template>
+                                <div>
+                                    <p class="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-400">Response dari API Playground</p>
+                                    <pre class="max-h-[360px] overflow-auto rounded-xl bg-slate-950 p-4 text-xs leading-relaxed text-slate-100"><code x-text="JSON.stringify(snapResult.body, null, 2)"></code></pre>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
                 </div>
 
                 <!-- TAB: VIRTUAL ACCOUNT RAW RESPONSE -->
