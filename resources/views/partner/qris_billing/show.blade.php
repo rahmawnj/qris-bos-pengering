@@ -18,47 +18,20 @@
     @if($outlet->billing_payment?->payment_method === 'virtual_account')
         <div id="qris-va-pending-view" class="text-center py-4">
             <div class="text-primary mb-3"><i class="fa fa-university fa-4x"></i></div>
-            <h3>{{ ($outlet->billing_payment->va_bank ?? '') === 'gopay' ? 'GoPay Menunggu Pembayaran' : (($outlet->billing_payment->va_bank ?? '') === 'mandiri' ? 'Mandiri Menunggu Pembayaran' : 'Virtual Account Menunggu Pembayaran') }}</h3>
+            <h3>Virtual Account Menunggu Pembayaran</h3>
             <p class="text-muted">Selesaikan pembayaran melalui metode yang dipilih sebelum batas waktu berakhir.</p>
             <div id="qris-va-payment-panel" class="border rounded-3 p-4 text-start mt-3">
                 @php
-                    $billingPayment = $outlet->billing_payment;
-                    $gatewayData = $billingPayment->gateway_response ?? [];
-                    $selectedChannel = strtolower((string) ($billingPayment->va_bank ?? ''));
-                    $channelNames = ['cimb' => 'CIMB Niaga', 'bni' => 'BNI', 'bri' => 'BRI', 'gopay' => 'GoPay', 'mandiri' => 'Bank Mandiri', 'permata' => 'Permata Bank'];
+                    $selectedChannel = strtolower((string) ($outlet->billing_payment->va_bank ?? ''));
+                    $channelNames = ['cimb' => 'CIMB Niaga', 'bni' => 'BNI', 'bri' => 'BRI', 'permata' => 'Permata Bank'];
                     $channelName = $channelNames[$selectedChannel] ?? strtoupper($selectedChannel);
-                    $gopayQr = collect($gatewayData['actions'] ?? [])->first(fn ($action) => ($action['name'] ?? '') === 'generate-qr-code');
-                    $gopayDeeplink = collect($gatewayData['actions'] ?? [])->first(fn ($action) => in_array(($action['name'] ?? ''), [' deeplink-redirect', 'deeplink-redirect'], true));
-                    $mandiriBillerCode = data_get($gatewayData, 'biller_code');
                 @endphp
-                <div class="text-muted small">Metode Pembayaran</div><div class="fw-bold mb-3">{{ $channelName }}</div>
-                @if($selectedChannel === 'gopay')
-                    <div class="text-center mb-3">
-                        <div class="fw-semibold mb-2">Scan QR menggunakan GoPay</div>
-                        @if($gopayQr && !empty($gopayQr['url']))
-                            <img src="{{ $gopayQr['url'] }}" alt="QR pembayaran GoPay" class="img-fluid border rounded p-2" style="max-width:260px;">
-                        @else
-                            <div class="alert alert-warning small">QR GoPay belum tersedia pada respons gateway. Silakan gunakan tombol buka GoPay jika tersedia.</div>
-                        @endif
-                        @if($gopayDeeplink && !empty($gopayDeeplink['url']))
-                            <a href="{{ $gopayDeeplink['url'] }}" class="btn btn-success mt-2"><i class="fa fa-mobile-alt me-1"></i> Buka GoPay</a>
-                        @endif
-                    </div>
-                @elseif($selectedChannel === 'mandiri')
-                    <div class="text-muted small">Kode Perusahaan (Biller Code)</div>
-                    <div class="fw-bold fs-4 mb-3">{{ $mandiriBillerCode ?? '-' }}</div>
-                    <div class="text-muted small">Nomor Pembayaran (Bill Key)</div>
-                    <div class="d-flex align-items-center gap-2 mb-3">
-                        <div class="fw-bold fs-4 text-primary" id="qris-billing-va">{{ $billingPayment->va_number ?? '-' }}</div>
-                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('qris-billing-va').innerText)">Salin</button>
-                    </div>
-                @else
-                    <div class="text-muted small">Nomor Virtual Account</div>
-                    <div class="d-flex align-items-center gap-2 mb-3">
-                        <div class="fw-bold fs-4 text-primary" id="qris-billing-va">{{ $billingPayment->va_number ?? '-' }}</div>
-                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('qris-billing-va').innerText)">Salin</button>
-                    </div>
-                @endif
+                <div class="text-muted small">Bank</div><div class="fw-bold mb-3">{{ $channelName }}</div>
+                <div class="text-muted small">Nomor Virtual Account</div>
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <div class="fw-bold fs-4 text-primary" id="qris-billing-va">{{ $outlet->billing_payment->va_number ?? '-' }}</div>
+                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('qris-billing-va').innerText)">Salin</button>
+                </div>
                 <div class="text-muted small">Total pembayaran</div>
                 <div class="fw-bold fs-4 mb-2">Rp {{ number_format($outlet->billing_payment->amount,0,',','.') }}</div>
                 @if($outlet->billing_payment->expires_at)
@@ -206,8 +179,6 @@
                 <label class="bank-option"><input type="radio" name="va_bank" value="cimb"><span class="bank-card"><img src="https://www.itworks.id/wp-content/uploads/2019/06/Logo-Bank-CIMB-Niaga.jpg" alt="Logo CIMB Niaga"><span>CIMB Niaga</span></span></label>
                 <label class="bank-option"><input type="radio" name="va_bank" value="bni"><span class="bank-card"><img src="https://i.pinimg.com/736x/ef/33/52/ef3352ee1f22a05508f2aa618bac5642.jpg" alt="Logo BNI"><span>BNI</span></span></label>
                 <label class="bank-option"><input type="radio" name="va_bank" value="bri"><span class="bank-card"><img src="https://zonalogo.com/assets/logo-bank-bri.webp" alt="Logo BRI"><span>BRI</span></span></label>
-                <label class="bank-option"><input type="radio" name="va_bank" value="gopay"><span class="bank-card"><i class="fab fa-google-pay fa-2x text-primary"></i><span>GoPay</span></span></label>
-                <label class="bank-option"><input type="radio" name="va_bank" value="mandiri"><span class="bank-card"><i class="fa fa-university fa-2x text-primary"></i><span>Bank Mandiri</span></span></label>
                 <label class="bank-option"><input type="radio" name="va_bank" value="permata"><span class="bank-card"><img src="https://zonalogo.com/assets/logo-bank-permata.webp" alt="Logo Permata Bank"><span>Permata Bank</span></span></label>
             </div>
             <button type="submit" class="btn btn-success btn-lg w-100 rounded-pill shadow-sm"><i class="fa fa-credit-card me-1"></i> Lanjutkan Pembayaran</button>
