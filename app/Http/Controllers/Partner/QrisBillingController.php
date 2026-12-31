@@ -33,12 +33,12 @@ class QrisBillingController extends Controller
             return back()->with('error', 'Pembayaran sudah berstatus ' . $payment->status . ' dan tidak dapat dibatalkan.');
         }
 
-        $serverKey = (string) config('services.midtrans.sandbox_server_key');
+        $serverKey = (string) config('services.midtrans.va_server_key');
         if ($serverKey === '' || !$payment->gateway_order_id) {
             return back()->with('error', 'Konfigurasi Midtrans atau nomor pesanan tidak tersedia.');
         }
 
-        $baseUrl = 'https://api.sandbox.midtrans.com/v2/' . rawurlencode($payment->gateway_order_id);
+        $baseUrl = 'https://api.midtrans.com/v2/' . rawurlencode($payment->gateway_order_id);
 
         try {
             $response = Http::withBasicAuth($serverKey, '')
@@ -248,10 +248,10 @@ class QrisBillingController extends Controller
         $validated = $request->validate([
             'va_bank' => ['required', 'in:bca,bni,bri,permata,cimb'],
         ]);
-        // QRIS billing VA dikunci ke Sandbox agar tidak membuat transaksi produksi.
+        // QRIS billing Virtual Account menggunakan kredensial Production khusus VA.
         $serverKey = (string) config('services.midtrans.sandbox_server_key');
         if ($serverKey === '') {
-            return back()->with('error', 'Konfigurasi MIDTRANS_SANDBOX_SERVER_KEY belum tersedia.');
+            return back()->with('error', 'Konfigurasi MIDTRANS_VA_SERVER_KEY belum tersedia.');
         }
 
         // Jangan biarkan VA pending yang sudah lewat expired_at memblokir request baru.
@@ -290,9 +290,9 @@ class QrisBillingController extends Controller
         ]);
 
         try {
-            // Jangan mengikuti MIDTRANS_ENVIRONMENT untuk alur ini: selalu gunakan Sandbox.
-            $environment = 'sandbox';
-            $baseUrl = 'https://api.sandbox.midtrans.com';
+            // Alur Virtual Account billing selalu menggunakan Midtrans Production.
+            $environment = 'production';
+            $baseUrl = 'https://api.midtrans.com';
             $payload = [
                 'payment_type' => 'bank_transfer',
                 'transaction_details' => [
@@ -334,7 +334,7 @@ class QrisBillingController extends Controller
             // Catat respons gateway agar format VA yang tidak terduga bisa ditelusuri.
             // Jangan log Server Key atau request Authorization.
             \Illuminate\Support\Facades\Log::info('QRIS billing Midtrans VA response.', [
-                'environment' => 'sandbox',
+                'environment' => 'production',
                 'outlet_id' => $outlet->id,
                 'payment_id' => $payment->id,
                 'http_status' => $response->status(),
