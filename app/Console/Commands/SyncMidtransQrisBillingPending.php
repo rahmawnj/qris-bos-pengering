@@ -10,7 +10,7 @@ class SyncMidtransQrisBillingPending extends Command
 {
     protected $signature = 'qris-billing:sync-midtrans-pending {--limit=100 : Maximum number of pending VA payments to check}';
 
-    protected $description = 'Synchronize pending QRIS billing Virtual Account payments with Midtrans Sandbox';
+    protected $description = 'Synchronize pending QRIS billing Virtual Account payments with Midtrans Production';
 
     public function handle(MidtransQrisBillingStatusService $statusService): int
     {
