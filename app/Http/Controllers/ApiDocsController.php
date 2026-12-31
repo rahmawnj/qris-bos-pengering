@@ -100,7 +100,7 @@ class ApiDocsController extends Controller
             ]],
         ];
 
-        $response = \Illuminate\Support\Facades\\Http::withBasicAuth($serverKey, '')
+        $response = \Illuminate\Support\Facades\Http::withBasicAuth($serverKey, '')
             ->acceptJson()
             ->asJson()
             ->timeout(20)
