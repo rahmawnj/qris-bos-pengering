@@ -324,21 +324,23 @@ class QrisBillingController extends Controller
                 ->timeout(20)
                 ->post($baseUrl . '/v2/charge', $payload);
 
-            if (!$response->successful()) {
-                throw new \RuntimeException('Gateway menolak permintaan Virtual Account: ' . ($response->json('status_message') ?? $response->body()));
-            }
-
             $result = $response->json();
 
-            // Catat respons gateway agar format VA yang tidak terduga bisa ditelusuri.
-            // Jangan log Server Key atau request Authorization.
-            \Illuminate\Support\Facades\Log::info('QRIS billing Midtrans VA response.', [
+            // Simpan respons mentah Midtrans ke storage/logs/laravel.log untuk diagnosis.
+            // Jangan pernah mencatat Server Key atau header Authorization.
+            \\Illuminate\\Support\\Facades\\Log::info('QRIS billing Midtrans VA response.', [
                 'environment' => 'production',
                 'outlet_id' => $outlet->id,
                 'payment_id' => $payment->id,
+                'order_id' => $orderId,
                 'http_status' => $response->status(),
-                'response' => $result ?? $response->body(),
+                'response_json' => $result,
+                'response_raw' => $response->body(),
             ]);
+
+            if (!$response->successful()) {
+                throw new \\RuntimeException('Gateway menolak permintaan Virtual Account: ' . ($response->json('status_message') ?? $response->body()));
+            }
 
             // Midtrans dapat mengirim HTTP 200 meskipun transaksi ditolak.
             // Periksa status_code di body sebelum menganggap charge berhasil.
